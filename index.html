@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>海外产品利润计算器</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'Microsoft YaHei', sans-serif; background:#0d1117; color:#e6edf3; min-height:100vh; padding:20px; }
+.container { max-width:640px; margin:0 auto; }
+h1 { text-align:center; color:#58a6ff; margin:20px 0; }
+.card { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:20px; margin-bottom:16px; }
+.card h2 { font-size:1em; color:#8b949e; margin-bottom:14px; text-transform:uppercase; letter-spacing:1px; }
+.row { display:flex; gap:12px; margin-bottom:12px; align-items:center; }
+.row label { width:100px; font-size:.9em; color:#8b949e; flex-shrink:0; }
+.row input, .row select { flex:1; background:#0d1117; border:1px solid #30363d; border-radius:6px; padding:8px 12px; color:#e6edf3; font-size:.95em; }
+.row input:focus { border-color:#58a6ff; outline:none; }
+.row .unit { width:50px; font-size:.85em; color:#8b949e; flex-shrink:0; }
+.dashed { border-top:1px dashed #30363d; margin:12px 0; }
+.result { background:#1a2332; border:2px solid #30363d; border-radius:12px; padding:20px; text-align:center; }
+.result .profit { font-size:3em; font-weight:bold; margin:10px 0; }
+.result .profit.pos { color:#3fb950; }
+.result .profit.neg { color:#f85149; }
+.result .sub { color:#8b949e; font-size:.85em; line-height:1.8; }
+.bar { display:flex; height:8px; border-radius:4px; overflow:hidden; margin:10px 0; }
+.bar div { height:100%; }
+.summary { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+.summary div { background:#0d1117; padding:10px; border-radius:8px; font-size:.85em; }
+.summary div .label { color:#8b949e; }
+.summary div .val { color:#e6edf3; font-weight:bold; }
+@media (max-width:480px) {
+  body { padding:8px; }
+  h1 { font-size:1.3em; margin:10px 0; }
+  .card { padding:12px; margin-bottom:10px; }
+  .row { flex-wrap:wrap; gap:4px; }
+  .row label { width:100%; margin-bottom:0; }
+  .row input, .row select { width:100%; min-width:0; }
+  .row .unit { width:auto; }
+  .result .profit { font-size:2em; }
+  .summary { grid-template-columns:1fr 1fr; gap:4px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📦 海外产品利润计算器</h1>
+
+  <!-- Product -->
+  <div class="card">
+    <h2>📱 产品信息</h2>
+    <div class="row"><label>售价 (外币)</label><input type="number" id="priceF" value="11" step="0.01"><select id="currency" style="width:100px"><option value="USD">美元 $</option><option value="EUR">欧元 €</option><option value="GBP">英镑 £</option><option value="JPY">日元 ¥</option><option value="KRW">韩元 ₩</option></select></div>
+    <div class="row"><label>汇率</label><input type="number" id="rate" value="6.7" step="0.01"><span class="unit">1外币=</span></div>
+    <div class="row"><label>货品成本</label><input type="number" id="cost" value="30" step="1"><span class="unit">元</span></div>
+    <div class="row"><label>订单量</label><input type="number" id="qty" value="100" step="1"><span class="unit">单</span></div>
+  </div>
+
+  <!-- Shipping -->
+  <div class="card">
+    <h2>🚢 运费 & 叠单</h2>
+    <div class="row"><label>运费/单</label><input type="number" id="shipping" value="40" step="1"><span class="unit">元</span></div>
+    <div class="row"><label>总客户数</label><input type="number" id="customers" value="80" step="1"><span class="unit">人</span></div>
+    <div class="row" style="color:#8b949e;font-size:.85em;">
+      <label>叠单率</label>
+      <span style="font-weight:bold;color:#58a6ff;" id="stackDisplay">--</span>
+    </div>
+    <div class="row"><label>叠单省运费</label><input type="number" id="stackSave" value="20" step="5"><span class="unit">%</span></div>
+    <div class="row" style="color:#8b949e;font-size:.85em;">
+      <label>省后运费/单</label>
+      <span style="font-weight:bold;color:#3fb950;" id="shipFinalDisplay">--</span>
+    </div>
+  </div>
+
+  <!-- Platform & Fees -->
+  <div class="card">
+    <h2>🏪 平台费用</h2>
+    <div class="row"><label>提现抽点</label><input type="number" id="withdraw" value="6" step="0.5"><span class="unit">%</span></div>
+  </div>
+
+  <!-- Marketing -->
+  <div class="card">
+    <h2>📊 营销投流</h2>
+    <div class="row"><label>投流金额</label><input type="number" id="adSpend" value="3000" step="100"><span class="unit">元</span></div>
+    <div class="row"><label>带来销售额</label><input type="number" id="adSales" value="15000" step="100"><span class="unit">元</span></div>
+    <div class="row" style="color:#8b949e;font-size:.9em;">
+      <label>ROI</label>
+      <span style="font-weight:bold;font-size:1.2em;" id="roiDisplay">1:5.00</span>
+    </div>
+  </div>
+
+  <!-- Risk -->
+  <div class="card">
+    <h2>⚠️ 退货风险</h2>
+    <div class="row"><label>退货率</label><input type="number" id="returnRate" value="3" step="0.5"><span class="unit">%</span></div>
+    <div class="row" style="color:#8b949e;font-size:.85em;">
+      <label>退货亏损/单</label>
+      <span style="font-weight:bold;color:#f85149;" id="returnDisplay">--</span>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result">
+    <div>每单净利润 (人民币)</div>
+    <div class="profit" id="perProfit">¥0.00</div>
+    <div class="sub" id="detail"></div>
+    <div class="bar" id="bar"></div>
+    <div class="summary" id="summary"></div>
+  </div>
+</div>
+
+<script>
+function calc() {
+  const priceF = parseFloat(document.getElementById('priceF').value) || 0;
+  const rate = parseFloat(document.getElementById('rate').value) || 0;
+  const cost = parseFloat(document.getElementById('cost').value) || 0;
+  const qty = parseInt(document.getElementById('qty').value) || 0;
+  const shipping = parseFloat(document.getElementById('shipping').value) || 0;
+  const customers = parseFloat(document.getElementById('customers').value) || 1;
+  const stackSave = parseFloat(document.getElementById('stackSave').value) / 100 || 0;
+
+  // Stack order rate
+  const stackRate = customers > 0 ? qty / customers : 1;
+  document.getElementById('stackDisplay').textContent = stackRate.toFixed(2) + ' (均' + (stackRate*100/qty*100/100).toFixed(1) + '%叠)';
+
+  // Effective shipping: stacked orders save on shipping
+  // Fraction of orders that are "extra" (beyond first) = (stackRate-1)/stackRate
+  const stackFraction = stackRate > 1 ? (stackRate - 1) / stackRate : 0;
+  const shipFinal = shipping * (1 - stackFraction * stackSave);
+  document.getElementById('shipFinalDisplay').textContent = '¥' + shipFinal.toFixed(2);
+  const withdraw = parseFloat(document.getElementById('withdraw').value) / 100 || 0;
+  const adSpend = parseFloat(document.getElementById('adSpend').value) || 0;
+  const adSales = parseFloat(document.getElementById('adSales').value) || 0;
+  const returnRate = parseFloat(document.getElementById('returnRate').value) / 100 || 0;
+
+  // Per unit calculation (RMB)
+  const revenue = priceF * rate;
+  const withdrawFee = revenue * withdraw;
+
+  // Ad cost per unit: spread total ad spend across all orders
+  const adPerUnit = qty > 0 ? adSpend / qty : 0;
+
+  // ROI
+  const roi = adSpend > 0 ? adSales / adSpend : 0;
+  document.getElementById('roiDisplay').textContent = '1:' + roi.toFixed(2);
+  document.getElementById('roiDisplay').style.color = roi >= 2 ? '#3fb950' : '#f85149';
+
+  // Total cost per unit
+  const totalCost = cost + shipFinal + withdrawFee + adPerUnit;
+
+  // Return loss = cost + actual shipping
+  const returnLossPerUnit = returnRate * (cost + shipFinal);
+  document.getElementById('returnDisplay').textContent =
+    '率' + (returnRate*100).toFixed(1) + '% × ¥' + (cost+shipFinal).toFixed(2) + ' = ¥' + returnLossPerUnit.toFixed(2);
+
+  // Final profit
+  const profit = revenue - totalCost - returnLossPerUnit;
+  const profitMargin = revenue > 0 ? (profit / revenue * 100) : 0;
+  const totalProfit = profit * qty;
+
+  // Display
+  const profitEl = document.getElementById('perProfit');
+  profitEl.textContent = `¥${profit.toFixed(2)}`;
+  profitEl.className = 'profit ' + (profit >= 0 ? 'pos' : 'neg');
+
+  document.getElementById('detail').innerHTML = `
+    营收: ¥${revenue.toFixed(2)} | 成本: ¥${totalCost.toFixed(2)} | 退货亏损: ¥${returnLossPerUnit.toFixed(2)}<br>
+    投流 ¥${adSpend.toLocaleString()} → 销售 ¥${adSales.toLocaleString()} → ROI ${roi.toFixed(2)} | 利润率: ${profitMargin.toFixed(1)}%<br>
+    ${qty}单总利润: <b>¥${totalProfit.toLocaleString()}</b>
+  `;
+
+  // Cost breakdown bar
+  const items = [
+    {label:'货品', val:cost, color:'#f0883e'},
+    {label:'运费(省后)', val:shipFinal, color:'#58a6ff'},
+    {label:'提现', val:withdrawFee, color:'#bc8cff'},
+    {label:'投流均摊', val:adPerUnit, color:'#3fb950'},
+    {label:'退货亏损', val:returnLossPerUnit, color:'#ff7b72'},
+    {label:'利润', val:Math.max(0,profit), color:'#d2a850'},
+  ];
+  const total = items.reduce((s,i) => s + i.val, 0);
+  document.getElementById('bar').innerHTML = items.map(i =>
+    `<div style="width:${(i.val/total*100).toFixed(1)}%;background:${i.color}" title="${i.label}:¥${i.val.toFixed(2)}"></div>`
+  ).join('');
+
+  // Summary
+  document.getElementById('summary').innerHTML = `
+    <div><span class="label">收入</span><br><span class="val">¥${revenue.toFixed(2)}</span></div>
+    <div><span class="label">总成本</span><br><span class="val">¥${totalCost.toFixed(2)}</span></div>
+    <div><span class="label">利润率</span><br><span class="val">${profitMargin.toFixed(1)}%</span></div>
+    <div><span class="label">${qty}单利润</span><br><span class="val" style="color:${profit>=0?'#3fb950':'#f85149'}">¥${totalProfit.toLocaleString()}</span></div>
+  `;
+}
+
+document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', calc));
+calc();
+</script>
+</body>
+</html>
